@@ -114,3 +114,33 @@ class HashMap:
         if node is None:
             return None
         return node.value.value
+
+    def delete(self, key):
+        """키를 지운다. 지웠으면 True, 없던 키면 False.
+
+        노드를 찾아 둔 뒤 떼어내는 일 자체는 O(1)이다. 체인을 훑는 시간이
+        전부라서 삭제 비용은 조회 비용과 같다.
+        """
+        chain = self._buckets[self.bucket_index(key)]
+        node = self._find_in_chain(chain, key)
+        if node is None:
+            return False
+        chain.remove(node)
+        self._size -= 1
+        return True
+
+    def contains(self, key):
+        """키가 저장돼 있으면 True."""
+        return self._find_node(key) is not None
+
+    def keys(self):
+        """저장된 모든 키를 모아 돌려준다.
+
+        어느 버킷에 무엇이 들었는지 따로 적어 두지 않으므로 전 버킷을 훑는다.
+        그래서 버킷 수와 키 수를 둘 다 타는 O(버킷 수 + 키 수) 연산이다.
+        """
+        collected = []
+        for i in range(len(self._buckets)):
+            for node in self._buckets[i].nodes():
+                collected.append(node.value.key)
+        return collected
