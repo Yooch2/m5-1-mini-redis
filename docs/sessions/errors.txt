@@ -1,0 +1,13 @@
+LOOKUP
+lookup city
+GETALL city
+SET
+SET only
+SET a b c
+GET
+GET a b
+DEL
+EXISTS
+DBSIZE extra
+KEYS extra
+exit

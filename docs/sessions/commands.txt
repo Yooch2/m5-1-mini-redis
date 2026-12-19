@@ -1,0 +1,14 @@
+SET city Busan
+GET city
+EXISTS town
+DBSIZE
+LOOKUP
+SET river Nakdong
+SET port Gadeok
+KEYS
+DEL river
+DBSIZE
+GET river
+EXISTS river
+KEYS
+exit

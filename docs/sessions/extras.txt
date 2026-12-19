@@ -1,0 +1,13 @@
+KEYS
+sEt city Busan
+get city
+SET city Seoul
+GET city
+DBSIZE
+set motto "sea and mountain"
+GET motto
+DBSIZE
+KEYS
+DEL motto
+DBSIZE
+quit
