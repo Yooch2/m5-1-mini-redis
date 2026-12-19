@@ -177,8 +177,35 @@ mini-redis> quit
   (미션에서 선택 사항으로 둔 부분이지만 구현했다. 직접 만든 토크나이저가 처리한다.)
 - `quit` 으로도 종료된다. `exit` 은 1·2번 화면에서 확인했다.
 
-## 종료 방법
+## 4. 종료 방법
 
-- `exit` 또는 `quit` 입력
-- `Ctrl-D`(입력 끝) 또는 `Ctrl-C` 도 줄을 하나 띄우고 조용히 끝난다.
-  트레이스백이 뜨지 않게 `EOFError` 와 `KeyboardInterrupt` 를 잡아 두었다.
+`exit` 과 `quit` 은 앞의 세 화면에서 확인했다. 입력이 끊기거나 신호가 왔을 때
+트레이스백 없이 끝나는지도 따로 확인했다. `main.py` 의 `run()` 이
+`EOFError` 와 `KeyboardInterrupt` 를 함께 잡는다.
+
+얻은 명령
+
+```
+$ python3 tools/check_exit.py
+```
+
+출력
+
+```
+[Ctrl-D 키 입력] 종료 코드: 0
+[Ctrl-D 키 입력] 화면: 'mini-redis> SET a 1\nOK\nmini-redis> ^D\x08\x08\n'
+
+[Ctrl-C 키 입력] 종료 코드: 종료 안 됨
+[Ctrl-C 키 입력] 화면: '^C'
+
+[SIGINT 직접 전송] 종료 코드: 0
+[SIGINT 직접 전송] 화면: 'mini-redis> SET a 1\nOK\nmini-redis> \n'
+```
+
+- `Ctrl-D`(0x04)를 보내면 종료 코드 0으로 끝난다. 화면 끝의 `^D\x08\x08` 은
+  터미널이 그 키를 표시했다가 지운 흔적이다.
+- `Ctrl-C` 키 입력은 **이 확인 방법으로는 종료되지 않는다.** 여기서 만든 pty 가
+  자식의 제어 터미널로 잡혀 있지 않아, 0x03 이 `^C` 로 에코되기만 하고 신호가 생기지 않는다.
+  확인 도구의 한계이지 프로그램 쪽 문제가 아니다.
+- 그래서 **SIGINT 를 직접 보내** 같은 경로를 확인했다. 실제 터미널에서 Ctrl-C 가 하는 일이
+  곧 SIGINT 전송이다. `mini-redis> ` 뒤에 줄바꿈 하나만 찍히고 종료 코드 0으로 끝난다.
