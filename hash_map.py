@@ -13,6 +13,8 @@ FNV_PRIME_32 = 16777619
 MASK_32 = 0xFFFFFFFF
 
 INITIAL_CAPACITY = 8
+# 이 값을 넘어서면 버킷을 두 배로 넓힌다. 넘지 '않으면' 그대로 둔다.
+LOAD_FACTOR_LIMIT = 0.75
 
 
 def fnv1a_32(text):
@@ -107,6 +109,28 @@ class HashMap:
         # 새 키는 체인 맨 앞에 넣는다. 방금 넣은 키를 다시 찾을 때 가장 빨리 걸린다.
         chain.push_front(Entry(key, value))
         self._size += 1
+        # 확장 여부는 저장을 끝낸 뒤에 따진다.
+        if self.load_factor > LOAD_FACTOR_LIMIT:
+            self._resize(len(self._buckets) * 2)
+
+    def _resize(self, new_capacity):
+        """버킷 배열을 새로 만들고 저장된 키를 전부 다시 배치한다.
+
+        버킷 번호가 '해시 % 버킷 수' 라서, 버킷 수가 바뀌면 같은 키라도
+        번호가 달라진다. 옛 배열을 통째로 옮겨 붙일 수 없고 키마다 번호를
+        다시 구해야 하는 이유가 이것이다.
+        옛 배열의 모든 칸을 끝까지 훑어 새 배열에 다 옮긴 다음에야
+        배열을 갈아 끼우므로 도중에 값이 사라질 자리가 없다.
+        Entry 객체를 그대로 옮기기 때문에 값을 복사하지도 않는다.
+        키 수에 비례하는 O(n) 연산이고, 이때 한 번 느려진다.
+        """
+        old_buckets = self._buckets
+        new_buckets = self._new_buckets(new_capacity)
+        for i in range(len(old_buckets)):
+            for node in old_buckets[i].nodes():
+                entry = node.value
+                new_buckets[fnv1a_32(entry.key) % new_capacity].push_front(entry)
+        self._buckets = new_buckets
 
     def get(self, key):
         """키에 저장된 값. 없으면 None."""
