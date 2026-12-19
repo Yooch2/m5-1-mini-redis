@@ -76,6 +76,18 @@ class MinHeap:
             return None
         return self._items[0]
 
+    def to_level_order(self):
+        """저장 배열을 앞에서부터 그대로 돌려준다.
+
+        이 배열 순서가 곧 완전 이진 트리를 위에서 아래로, 왼쪽에서 오른쪽으로
+        읽은 순서(레벨 순회)다. 힙이 트리를 배열로 표현한 것임을 밖에서
+        확인할 수 있도록 열어 두었다 (bonus/binary_tree.py 에서 쓴다).
+        """
+        copied = []
+        for i in range(len(self._items)):
+            copied.append(self._items[i])
+        return copied
+
     def pop(self):
         """우선순위가 가장 작은 쌍을 꺼낸다. 비었으면 None. O(log n).
 
