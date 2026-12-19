@@ -1,0 +1,116 @@
+"""해시맵 (체이닝 방식).
+
+키를 숫자로 바꿔 버킷 번호를 얻고, 같은 번호에 떨어진 키들은
+그 버킷에 매달린 이중 연결 리스트에 줄줄이 이어 붙인다.
+파이썬 내장 hash() 와 dict 는 쓰지 않고 해시 함수부터 직접 만들었다.
+"""
+
+from linked_list import LinkedList
+
+# FNV-1a 32비트 상수. 둘 다 이 알고리즘이 정한 값이다.
+FNV_OFFSET_BASIS_32 = 2166136261
+FNV_PRIME_32 = 16777619
+MASK_32 = 0xFFFFFFFF
+
+INITIAL_CAPACITY = 8
+
+
+def fnv1a_32(text):
+    """문자열을 32비트 정수로 바꾼다 (FNV-1a).
+
+    바이트를 하나씩 보면서 XOR 로 섞은 뒤 소수를 곱한다.
+    XOR 을 먼저 하는 이유는 들어온 바이트가 곧바로 하위 비트에 닿게
+    하려는 것이고, 곱셈은 그 차이를 상위 비트까지 퍼뜨린다.
+    마스크로 32비트를 유지해 값이 무한정 커지지 않게 했다.
+    """
+    h = FNV_OFFSET_BASIS_32
+    for byte in text.encode("utf-8"):
+        h ^= byte
+        h = (h * FNV_PRIME_32) & MASK_32
+    return h
+
+
+class Entry:
+    """체인의 노드 하나에 실려 다니는 키-값 쌍."""
+
+    def __init__(self, key, value):
+        self.key = key
+        self.value = value
+
+
+class HashMap:
+    """키로 값을 넣고 꺼내는 해시맵. 충돌은 체이닝으로 푼다."""
+
+    def __init__(self, capacity=INITIAL_CAPACITY):
+        self._buckets = self._new_buckets(capacity)
+        self._size = 0
+
+    @staticmethod
+    def _new_buckets(capacity):
+        """빈 버킷 배열을 만든다. 칸마다 체인용 연결 리스트를 하나씩 둔다.
+
+        미리 깔아 두면 저장할 때마다 "이 칸에 체인이 있나" 를 묻지 않아도 된다.
+        """
+        buckets = [None] * capacity
+        for i in range(capacity):
+            buckets[i] = LinkedList()
+        return buckets
+
+    # ------------------------------------------------------------------
+    # 상태 조회
+    # ------------------------------------------------------------------
+    def __len__(self):
+        return self._size
+
+    @property
+    def capacity(self):
+        """버킷 개수."""
+        return len(self._buckets)
+
+    @property
+    def load_factor(self):
+        """저장된 키 수 ÷ 버킷 수. 버킷을 넓힐지 판단하는 기준."""
+        return self._size / len(self._buckets)
+
+    def bucket_index(self, key):
+        """키가 떨어지는 버킷 번호. 충돌을 눈으로 확인할 때 쓴다."""
+        return fnv1a_32(key) % len(self._buckets)
+
+    # ------------------------------------------------------------------
+    # 체인 탐색
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _find_in_chain(chain, key):
+        """체인을 처음부터 훑어 키가 같은 노드를 찾는다. 없으면 None.
+
+        in·index·count 를 쓰지 않고 노드를 하나씩 지나며 키를 직접 비교한다.
+        체인 길이만큼 걸리므로, 체인이 짧게 유지되는 것이 성능의 전부다.
+        """
+        for node in chain.nodes():
+            if node.value.key == key:
+                return node
+        return None
+
+    def _find_node(self, key):
+        return self._find_in_chain(self._buckets[self.bucket_index(key)], key)
+
+    # ------------------------------------------------------------------
+    # 저장과 조회
+    # ------------------------------------------------------------------
+    def set(self, key, value):
+        """키에 값을 저장한다. 같은 키면 값만 갈아 끼우고 키 개수는 그대로 둔다."""
+        chain = self._buckets[self.bucket_index(key)]
+        node = self._find_in_chain(chain, key)
+        if node is not None:
+            node.value.value = value
+            return
+        # 새 키는 체인 맨 앞에 넣는다. 방금 넣은 키를 다시 찾을 때 가장 빨리 걸린다.
+        chain.push_front(Entry(key, value))
+        self._size += 1
+
+    def get(self, key):
+        """키에 저장된 값. 없으면 None."""
+        node = self._find_node(key)
+        if node is None:
+            return None
+        return node.value.value
