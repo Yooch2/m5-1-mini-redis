@@ -100,3 +100,26 @@ def execute(store, tokens):
         return "\n".join(lines)
 
     return error_unknown(typed)
+
+
+def run():
+    """프롬프트를 띄우고 한 줄씩 받아 실행한다. exit 또는 quit 으로 끝난다."""
+    store = HashMap()
+    while True:
+        try:
+            line = input(PROMPT)
+        except (EOFError, KeyboardInterrupt):
+            # Ctrl-D 나 Ctrl-C 로 입력이 끊기면 줄을 하나 띄우고 조용히 끝낸다.
+            print()
+            break
+        tokens = tokenize(line)
+        if len(tokens) == 0:
+            continue
+        first = tokens[0].lower()
+        if first == "exit" or first == "quit":
+            break
+        print(execute(store, tokens))
+
+
+if __name__ == "__main__":
+    run()
